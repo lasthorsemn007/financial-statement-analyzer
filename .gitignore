@@ -1,0 +1,6 @@
+data/fsa.db
+data/uploads/*
+!data/uploads/.gitkeep
+__pycache__/
+.venv/
+.pytest_cache/

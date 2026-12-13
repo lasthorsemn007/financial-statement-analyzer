@@ -1,0 +1,14 @@
+streamlit>=1.50
+pandas>=2.1
+numpy>=1.26
+openpyxl>=3.1
+xlrd>=2.0          # legacy .xls uploads
+plotly>=5.20
+jinja2>=3.1        # table styling
+matplotlib>=3.8
+SQLAlchemy>=2.0
+reportlab>=4.0
+pytest>=8.0        # tests only
+pdfplumber>=0.11   # PDF text and table extraction
+pypdfium2>=4.20    # PDF page rendering for OCR
+pytesseract>=0.3.10  # OCR bridge (also install the Tesseract program - see README)
