@@ -17,24 +17,39 @@ import pandas as pd
 import plotly.graph_objects as go
 
 import config as C
+from modules import theme
 from modules.financial_calculations import METRIC_LABELS, METRIC_UNITS, MetricResult
 
-S = C.SERIES_COLORS
+S = C.SERIES_COLORS          # light-mode series (used for static PDF charts)
 FONT = "Inter, Segoe UI, Helvetica, Arial, sans-serif"
 
 
+def _series():
+    return theme.palette()["series"]
+
+
 def _layout(fig: go.Figure, title: str, unit: str, height: int = 360) -> go.Figure:
-    tickfmt = {"$": "$,.0f", "%": ".1f", "x": ".2f"}.get(unit, ",")
+    """Theme-aware layout: transparent background, theme text/grid colours, legend below the
+    plot on phones, shorter charts on phones, smooth transitions when data changes."""
+    p = theme.palette()
+    mobile = theme.is_mobile()
+    tickfmt = {"$": "", "%": ".1f", "x": ".2f"}.get(unit, ",")
+    legend = (dict(orientation="h", yanchor="top", y=-0.18, xanchor="left", x=0, title=None, font=dict(size=11))
+              if mobile else dict(orientation="h", yanchor="bottom", y=1.0, xanchor="right", x=1, title=None))
     fig.update_layout(
-        title=dict(text=title, font=dict(size=15, color=C.COLORS["text"]), x=0, xanchor="left"),
-        height=height, margin=dict(l=10, r=10, t=50, b=10),
-        paper_bgcolor="white", plot_bgcolor="white", font=dict(family=FONT, size=12, color=C.COLORS["text"]),
-        legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="right", x=1, title=None),
-        hovermode="x unified", bargap=0.35, bargroupgap=0.08,
+        title=dict(text=title, font=dict(size=14 if mobile else 15, color=p["text"]), x=0, xanchor="left"),
+        height=min(height, 300) if mobile else height,
+        margin=dict(l=10, r=10, t=48, b=70 if mobile and len(fig.data) > 1 else 10, pad=4),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(family=FONT, size=11 if mobile else 12, color=p["text"]),
+        legend=legend, hovermode="x unified", bargap=0.35, bargroupgap=0.08,
+        hoverlabel=dict(bgcolor=p["surface"], bordercolor=p["border"], font=dict(color=p["text"], family=FONT)),
+        transition=dict(duration=500, easing="cubic-in-out"),
     )
-    fig.update_xaxes(showgrid=False, linecolor=C.COLORS["grid"], type="category")
-    fig.update_yaxes(gridcolor="#EEF1F5", zerolinecolor=C.COLORS["grid"], tickformat=tickfmt,
-                     ticksuffix="%" if unit == "%" else ("x" if unit == "x" else ""))
+    fig.update_xaxes(showgrid=False, linecolor=p["axis"], type="category", tickfont=dict(color=p["muted"]), automargin=True)
+    fig.update_yaxes(gridcolor=p["grid"], zerolinecolor=p["axis"], tickformat=tickfmt, tickfont=dict(color=p["muted"]), automargin=True,
+                     ticksuffix="%" if unit == "%" else ("x" if unit == "x" else ""), nticks=5 if mobile else None,
+                     tickprefix="$" if unit == "$" else "", exponentformat="B" if unit == "$" else "none")
     return fig
 
 
@@ -45,6 +60,7 @@ def _hover(unit):
 def bars(mr: MetricResult, metrics: list[str], periods: list[str], title: str, height=360) -> go.Figure:
     unit = METRIC_UNITS[metrics[0]]
     fig = go.Figure()
+    S = _series()
     for i, m in enumerate(metrics):
         y = mr.row(m)[periods]
         fig.add_bar(x=periods, y=y, name=METRIC_LABELS[m], marker_color=S[i % len(S)],
@@ -60,6 +76,7 @@ def bars(mr: MetricResult, metrics: list[str], periods: list[str], title: str, h
 def lines(mr: MetricResult, metrics: list[str], periods: list[str], title: str, height=360) -> go.Figure:
     unit = METRIC_UNITS[metrics[0]]
     fig = go.Figure()
+    S = _series()
     for i, m in enumerate(metrics):
         y = mr.row(m)[periods]
         fig.add_scatter(x=periods, y=y, name=METRIC_LABELS[m], mode="lines+markers",
@@ -73,9 +90,11 @@ def lines(mr: MetricResult, metrics: list[str], periods: list[str], title: str, 
 
 def growth_bars(mr: MetricResult, metric: str, periods: list[str], title: str, height=320) -> go.Figure:
     y = mr.row(metric)[periods]
-    colors = [C.COLORS["green"] if (pd.notna(v) and v >= 0) else C.COLORS["red"] for v in y]
+    p = theme.palette()
+    colors = [p["good"] if (pd.notna(v) and v >= 0) else p["bad"] for v in y]
     fig = go.Figure(go.Bar(x=periods, y=y, marker_color=colors, marker_cornerradius=4,
                            text=[f"{v:+.1f}%" if pd.notna(v) else "n/a" for v in y], textposition="outside",
+                           textfont=dict(color=p["muted"]), cliponaxis=False,
                            hovertemplate=f"{METRIC_LABELS[metric]}: %{{y:.1f}}%<extra></extra>"))
     fig = _layout(fig, title, "%", height)
     fig.update_layout(showlegend=False)
@@ -93,10 +112,11 @@ def ebitda_bridge(b: dict, height=400) -> go.Figure:
                                f"<br><sub>{a['status']}</sub>" for a in items] + ["Adjusted EBITDA<br><sub>all entered</sub>"]
     y = [b["reported_ebitda"]] + [a["amount"] for a in items] + [b["adjusted_ebitda_all"]]
     measure = ["absolute"] + ["relative"] * len(items) + ["total"]
+    p, S = theme.palette(), _series()
     fig = go.Figure(go.Waterfall(
-        x=x, y=y, measure=measure, connector=dict(line=dict(color=C.COLORS["grid"], width=1)),
-        increasing=dict(marker=dict(color=S[2])), decreasing=dict(marker=dict(color=C.COLORS["red"])),
-        totals=dict(marker=dict(color=S[0])),
+        x=x, y=y, measure=measure, connector=dict(line=dict(color=p["axis"], width=1)),
+        increasing=dict(marker=dict(color=S[2])), decreasing=dict(marker=dict(color=p["bad"])),
+        totals=dict(marker=dict(color=S[0])), textfont=dict(color=p["text"]), cliponaxis=False,
         text=[f"${v:,.0f}" for v in y], textposition="outside",
         hovertemplate="%{x}: %{y:$,.0f}<extra></extra>"))
     fig = _layout(fig, f"EBITDA bridge - {b['period']} (adjustments unverified unless marked Verified)", "$", height)
@@ -107,12 +127,13 @@ def ebitda_bridge(b: dict, height=400) -> go.Figure:
 def comparison_bars(long_df: pd.DataFrame, metric: str, height=380) -> go.Figure:
     unit = METRIC_UNITS[metric]
     fig = go.Figure()
+    S = _series()
     for i, (name, grp) in enumerate(long_df.groupby("Company", sort=False)):
         fig.add_bar(x=grp["Period"], y=grp["Value"], name=name, marker_color=S[i % len(S)], marker_cornerradius=4,
                     hovertemplate=f"{name}: {_hover(unit)}<extra></extra>")
     fig = _layout(fig, f"{METRIC_LABELS[metric]} by company", unit, height)
-    fig.update_layout(legend=dict(orientation="h", yanchor="top", y=-0.12, xanchor="left", x=0),
-                      margin=dict(l=10, r=10, t=50, b=60))
+    fig.update_layout(legend=dict(orientation="h", yanchor="top", y=-0.14, xanchor="left", x=0),
+                      margin=dict(l=6, r=6, t=46, b=64))
     return fig
 
 

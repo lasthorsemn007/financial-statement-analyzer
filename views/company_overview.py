@@ -1,12 +1,11 @@
 """01 Company Overview - landing dashboard."""
 import calendar
 
-import pandas as pd
 import streamlit as st
 
 from modules import ui, visualizations as viz
 from modules.financial_calculations import METRIC_UNITS, prior_period
-from modules.formatting import money, pct
+from modules.formatting import money as _money, pct
 from modules.validation import validate
 
 TABLE_METRICS = ["revenue", "revenue_growth", "gross_profit", "gross_margin", "ebitda", "ebitda_growth",
@@ -14,55 +13,54 @@ TABLE_METRICS = ["revenue", "revenue_growth", "gross_profit", "gross_margin", "e
 
 
 def render(ds, periods, mr):
-    ui.page_header("Company Overview", f"{ds.industry or 'Industry not specified'} · {ds.currency} · "
-                   f"fiscal year ends {calendar.month_name[ds.fye_month]}", ds)
-    c1, c2 = st.columns([3, 1])
+    c1, c2 = st.columns([3, 1], vertical_alignment="bottom")
     with c2:
         focus = st.selectbox("Reporting period for KPIs", periods[::-1], key=f"ov_focus_{ds.name}")
     with c1:
-        st.markdown(f"### {ds.name}")
-        st.caption(f"Analysis window: {periods[0]} – {periods[-1]} ({len(periods)} {ds.period_type} periods)")
+        ui.page_header(ds.name, f"{ds.industry or 'Industry not specified'} · {ds.currency} · fiscal year ends "
+                       f"{calendar.month_name[ds.fye_month]}", ds, hero=True,
+                       chips=[f"{periods[0]} – {periods[-1]}", f"{len(periods)} {ds.period_type} periods",
+                              f"KPIs: {focus}"])
+    g = mr.get
+    row = lambda m: [mr.get(m, p) for p in periods]
+
+    def money(v):   # shorter figures for very large companies ($478.83B instead of $478,834,000,000)
+        return _money(v, short=True) if v is not None and v == v and abs(v) >= 1e8 else _money(v)
+    fcf = g("free_cash_flow", focus)
+    pp = prior_period(ds, focus)
+    ui.kpi_grid([
+        {"label": "Annual revenue" if ds.period_type == "annual" else "Revenue", "value": money(g("revenue", focus)),
+         "delta": g("revenue_growth", focus), "sub": f"vs {pp}" if pp else "no prior period", "spark": row("revenue")},
+        {"label": "Revenue growth", "value": pct(g("revenue_growth", focus), signed=True),
+         "sub": f"vs {pp}" if pp else mr.reason("revenue_growth", focus), "spark": row("revenue_growth")},
+        {"label": "EBITDA", "value": money(g("ebitda", focus)), "delta": g("ebitda_growth", focus),
+         "sub": "Operating income + D&A", "spark": row("ebitda")},
+        {"label": "EBITDA margin", "value": pct(g("ebitda_margin", focus)), "sub": "EBITDA / Revenue",
+         "spark": row("ebitda_margin")},
+        {"label": "Gross profit", "value": money(g("gross_profit", focus)), "delta": g("gross_profit_growth", focus),
+         "sub": "Revenue − COGS", "spark": row("gross_profit")},
+        {"label": "Gross profit margin", "value": pct(g("gross_margin", focus)), "sub": "Gross profit / Revenue",
+         "spark": row("gross_margin")},
+        {"label": "Net income", "value": money(g("net_income", focus)), "delta": g("net_income_growth", focus),
+         "sub": f"Net margin {pct(g('net_margin', focus))}", "spark": row("net_income")},
+        {"label": "Free cash flow", "value": money(fcf), "delta": g("fcf_growth", focus),
+         "sub": "Operating cash flow − Capex", "spark": row("free_cash_flow")},
+    ])
     if ds.notes:
         st.caption(ds.notes)
 
-    g = mr.get
-    row1 = st.columns(4)
-    with row1[0]:
-        ui.kpi("Annual revenue" if ds.period_type == "annual" else "Revenue", money(g("revenue", focus)),
-               *ui.growth_sub(g("revenue_growth", focus)))
-    with row1[1]:
-        gr = g("revenue_growth", focus)
-        ui.kpi("Revenue growth", pct(gr, signed=True),
-               f"vs {prior_period(ds, focus)}" if prior_period(ds, focus) else mr.reason("revenue_growth", focus))
-    with row1[2]:
-        ui.kpi("EBITDA", money(g("ebitda", focus)), *ui.growth_sub(g("ebitda_growth", focus)))
-    with row1[3]:
-        ui.kpi("EBITDA margin", pct(g("ebitda_margin", focus)), "EBITDA / Revenue")
-    st.write("")
-    row2 = st.columns(4)
-    with row2[0]:
-        ui.kpi("Gross profit", money(g("gross_profit", focus)), *ui.growth_sub(g("gross_profit_growth", focus)))
-    with row2[1]:
-        ui.kpi("Gross profit margin", pct(g("gross_margin", focus)), "Gross profit / Revenue")
-    with row2[2]:
-        ui.kpi("Net income", money(g("net_income", focus)), f"Net margin {pct(g('net_margin', focus))}")
-    with row2[3]:
-        f = g("free_cash_flow", focus)
-        ui.kpi("Free cash flow", money(f), "Operating cash flow − Capex", "neg" if pd.notna(f) and f < 0 else "")
-
-    st.write("")
-    a, b = st.columns(2)
+    a, b = ui.chart_columns(2)
     with a:
-        st.plotly_chart(viz.growth_bars(mr, "revenue_growth", periods, "Historical revenue growth"), width="stretch")
+        ui.chart(viz.growth_bars(mr, "revenue_growth", periods, "Historical revenue growth"))
     with b:
-        st.plotly_chart(viz.growth_bars(mr, "ebitda_growth", periods, "Historical EBITDA growth"), width="stretch")
-    a, b = st.columns(2)
+        ui.chart(viz.growth_bars(mr, "ebitda_growth", periods, "Historical EBITDA growth"))
+    a, b = ui.chart_columns(2)
     with a:
-        st.plotly_chart(viz.bars(mr, ["revenue", "ebitda"], periods, "Revenue and EBITDA"), width="stretch")
+        ui.chart(viz.bars(mr, ["revenue", "ebitda"], periods, "Revenue and EBITDA"))
     with b:
-        st.plotly_chart(viz.bars(mr, ["gross_profit"], periods, "Gross profit trend"), width="stretch")
-    st.plotly_chart(viz.lines(mr, ["gross_margin", "ebitda_margin", "operating_margin", "net_margin"], periods,
-                              "Profitability trends (margins)"), width="stretch")
+        ui.chart(viz.bars(mr, ["gross_profit"], periods, "Gross profit trend"))
+    ui.chart(viz.lines(mr, ["gross_margin", "ebitda_margin", "operating_margin", "net_margin"], periods,
+                              "Profitability trends (margins)"))
 
     st.markdown("### Financial summary")
     ui.show_table(mr.table(TABLE_METRICS, periods), [METRIC_UNITS[m] for m in TABLE_METRICS])

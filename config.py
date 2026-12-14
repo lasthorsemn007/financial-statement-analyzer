@@ -5,7 +5,7 @@ Uploaded labels are mapped onto these canonical keys.
 """
 from pathlib import Path
 
-APP_NAME = "Financial Statement Analyzer"
+APP_NAME = "Financial Diligence Tool"
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 SAMPLE_DIR = DATA_DIR / "sample_company"
@@ -195,11 +195,16 @@ SERIES_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17
 
 # Navigation: (key, label) grouped by function
 NAV_GROUPS = [
-    ("Data", [("upload", "01  Upload Company Data"), ("database", "02  Company Database")]),
-    ("Analysis", [("overview", "03  Company Overview"), ("statements", "04  Financial Statements"),
-                  ("performance", "05  Financial Performance"), ("ebitda", "06  EBITDA Adjustments"),
-                  ("risk", "07  Risk Assessment"), ("comparison", "08  Company Comparison")]),
-    ("Reporting", [("reports", "09  Generate Reports")]),
+    ("Start", [("home", "Home")]),
+    ("Data", [("upload", "Upload & review"), ("database", "Saved companies")]),
+    ("Analysis", [("overview", "Overview"), ("statements", "Financial statements"),
+                  ("performance", "Trends"), ("ebitda", "Adjust earnings (EBITDA)"),
+                  ("risk", "Red flags"), ("comparison", "Compare companies")]),
+    ("Reporting", [("reports", "Download reports")]),
 ]
+NAV_ICONS = {"home": ":material/home:", "upload": ":material/upload_file:", "database": ":material/database:",
+             "overview": ":material/dashboard:", "statements": ":material/table_chart:",
+             "performance": ":material/trending_up:", "ebitda": ":material/tune:", "risk": ":material/flag:",
+             "comparison": ":material/compare_arrows:", "reports": ":material/description:"}
 PAGES = {k: label for _, items in NAV_GROUPS for k, label in items}
 STATEMENT_SUBNAV = ["Income Statement", "Balance Sheet", "Cash Flow Statement"]

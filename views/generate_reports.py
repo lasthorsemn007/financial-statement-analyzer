@@ -8,7 +8,7 @@ from modules.formatting import money
 
 
 def render(ds, periods, mr, db):
-    ui.page_header("Generate Reports", f"Financial analysis report for {periods[0]} – {periods[-1]}", ds)
+    ui.page_header("Download reports", f"Financial analysis report for {periods[0]} – {periods[-1]}", ds)
     ss = st.session_state
     others = [k for k in ss.companies if ss.companies[k] is not ds]
     peers_keys = st.multiselect("Include peer comparison with (optional)", others,
@@ -64,7 +64,7 @@ def render(ds, periods, mr, db):
         st.download_button("Historical summary (CSV)", rg.summary_csv(mr, periods), file_name=base + "_summary.csv",
                            mime="text/csv", width="stretch")
     if ds.company_id is None:
-        st.caption("Tip: save this company in 02 Company Database to keep a history of generated reports.")
+        st.caption("Tip: save this company in Saved companies (or tick 'Save it' when uploading) to keep a history of generated reports.")
     else:
         hist = db.list_reports(ds.company_id)
         if not hist.empty:

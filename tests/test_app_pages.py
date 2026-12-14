@@ -15,7 +15,7 @@ def app(tmp_path, monkeypatch):
     monkeypatch.setattr(C, "DATABASE_URL", f"sqlite:///{tmp_path / 'test.db'}")
     at = AppTest.from_file(APP, default_timeout=60).run()
     assert not at.exception
-    at.sidebar.button[0].click().run()          # Load fictional sample companies
+    at.sidebar.button(key="load_samples").click().run()
     assert not at.exception
     return at
 
@@ -33,8 +33,8 @@ def test_every_page_renders(app):
 
 
 def test_navigation_groups():
-    assert [g for g, _ in C.NAV_GROUPS] == ["Data", "Analysis", "Reporting"]
-    assert C.PAGES["upload"].endswith("Upload Company Data")
+    assert [g for g, _ in C.NAV_GROUPS] == ["Start", "Data", "Analysis", "Reporting"]
+    assert C.PAGES["home"] == "Home" and "upload" in C.PAGES and set(C.NAV_ICONS) == set(C.PAGES)
 
 
 def test_upload_page_without_companies(tmp_path, monkeypatch):

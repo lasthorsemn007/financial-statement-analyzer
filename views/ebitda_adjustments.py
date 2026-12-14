@@ -19,18 +19,16 @@ def render(ds, periods, mr, db=None):
                  f"cannot be applied.")
         return
 
-    c = st.columns(5)
-    with c[0]:
-        ui.kpi("Reported EBITDA", money(b["reported_ebitda"]), f"Margin {pct(b['reported_margin'])}")
-    with c[1]:
-        ui.kpi("Total adjustments", money(b["total_adjustments"]), f"{len(b['items'])} item(s)")
-    with c[2]:
-        ui.kpi("Adjusted EBITDA (all entered)", money(b["adjusted_ebitda_all"]), f"Margin {pct(b['adjusted_margin_all'])}")
-    with c[3]:
-        ui.kpi("Verified adjustments", money(b["total_verified"]), f"Unverified {money(b['total_unverified'])}")
-    with c[4]:
-        ui.kpi("Adjusted EBITDA (verified only)", money(b["adjusted_ebitda_verified"]),
-               f"Margin {pct(b['adjusted_margin_verified'])}")
+    ui.kpi_grid([
+        {"label": "Reported EBITDA", "value": money(b["reported_ebitda"]), "sub": f"Margin {pct(b['reported_margin'])}"},
+        {"label": "Total adjustments", "value": money(b["total_adjustments"]), "sub": f"{len(b['items'])} item(s)"},
+        {"label": "Adjusted EBITDA (all entered)", "value": money(b["adjusted_ebitda_all"]),
+         "sub": f"Margin {pct(b['adjusted_margin_all'])}"},
+        {"label": "Verified adjustments", "value": money(b["total_verified"]),
+         "sub": f"Unverified {money(b['total_unverified'])}"},
+        {"label": "Adjusted EBITDA (verified only)", "value": money(b["adjusted_ebitda_verified"]),
+         "sub": f"Margin {pct(b['adjusted_margin_verified'])}"},
+    ])
 
     st.markdown("### Add an adjustment")
     with st.form("add_adj", clear_on_submit=False):
@@ -96,7 +94,7 @@ def render(ds, periods, mr, db=None):
             ui.flash("Adjustments updated.")
             st.rerun()
 
-    st.plotly_chart(viz.ebitda_bridge(b), width="stretch")
+    ui.chart(viz.ebitda_bridge(b))
     rows = [{"Line": "Reported EBITDA", "Amount": money(b["reported_ebitda"]), "Status": "Calculated from statements"}]
     rows += [{"Line": f"  {a['category']}: {a['description']}", "Amount": money(a["amount"]), "Status": a["status"]}
              for a in b["items"]]

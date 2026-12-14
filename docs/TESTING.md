@@ -1,6 +1,6 @@
 # Testing Documentation
 
-Latest run: **118 tests, 118 passed** (`python -m pytest -v`) on Python 3.13 with Streamlit 1.68, pandas 3.0, SQLAlchemy 2.1, ReportLab 5.0, OpenPyXL 3.1, pdfplumber and Tesseract 5.3.
+Latest run: **129 tests, 129 passed** (`python -m pytest -v`) on Python 3.13 with Streamlit 1.68, pandas 3.0, SQLAlchemy 2.1, ReportLab 5.0, OpenPyXL 3.1, pdfplumber and Tesseract 5.3.
 
 The application was also tested end to end in a real browser (headless Chromium driving `streamlit run app.py`). That run covered loading the samples, visiting every page, uploading `meridian_ridge_fictional.xlsx`, building and confirming the dataset, and downloading the PDF, Excel and CSV exports. It also saved an edit of the active company through manual entry, saved an analysis snapshot, and confirmed that a "Depreciation" add-back triggers the double-counting warning.
 
@@ -75,6 +75,25 @@ Its scanned twin (`..._SCANNED_fictional.pdf`) is the same report rendered to im
 - Generated a PDF report and viewed the source trace on the statement pages.
 
 **Not tested:** real third-party annual reports or 10-K filings. This environment cannot download them, so extraction accuracy on real filings has not been measured. See the limitations in the README.
+
+## Appearance (light/dark, phone layout)
+
+| Check | Test / method | Result |
+|---|---|---|
+| Light and dark themes defined; palettes complete | `test_config_defines_light_and_dark_themes`, `test_both_palettes_complete` | Pass |
+| Every page renders in the phone layout | `test_dark_and_phone_pages_render` | Pass |
+| Charts follow the theme; sparklines | `test_charts_follow_theme`, `test_sparkline_svg`, `test_layout_override` | Pass |
+| Browser: theme switch keeps open companies | Desktop and iPhone 14 emulation: switched Light → Dark, companies still loaded, URL keeps its workspace token | Pass |
+| Chart colours | Validated with a colour-blindness and contrast checker in both themes (6 series, all checks pass in dark; light passes with a contrast warning, mitigated by tables beside every chart) | Pass |
+
+## Home screen
+
+| Check | Test / method | Result |
+|---|---|---|
+| One-step import of PDF, Excel and CSV | `test_quick_import_pdf`, `test_quick_import_excel_and_csv` | Pass |
+| Bad files and conflicting duplicates give plain-English errors and route to line-by-line review | `test_quick_import_bad_files`, `test_quick_import_conflict_sends_to_review` | Pass |
+| Start screen, sample data, options hub and tile navigation | `test_home_and_hub_render` | Pass |
+| Browser: upload PDF on Home → "Here's what we found" → approve → hub → open a page | Desktop 1920px and iPhone 14 emulation | Pass |
 
 ## Full test list
 
@@ -151,6 +170,11 @@ tests/test_data_processing.py::test_cash_flow_twin_mapping
 tests/test_data_processing.py::test_manual_entry_new_company
 tests/test_data_processing.py::test_manual_edit_updates_and_rederives
 tests/test_data_processing.py::test_manual_entry_adds_year
+tests/test_home.py::test_quick_import_pdf
+tests/test_home.py::test_quick_import_excel_and_csv
+tests/test_home.py::test_quick_import_bad_files
+tests/test_home.py::test_quick_import_conflict_sends_to_review
+tests/test_home.py::test_home_and_hub_render
 tests/test_pdf_extraction.py::test_statements_located_and_classified
 tests/test_pdf_extraction.py::test_multiple_tables_on_one_page
 tests/test_pdf_extraction.py::test_values_match_source_figures
@@ -183,6 +207,12 @@ tests/test_reports.py::test_csv_exports
 tests/test_reports.py::test_report_text_supported_by_data
 tests/test_reports.py::test_comparison_accuracy
 tests/test_reports.py::test_database_roundtrip_and_isolation
+tests/test_theme.py::test_both_palettes_complete
+tests/test_theme.py::test_config_defines_light_and_dark_themes
+tests/test_theme.py::test_sparkline_svg
+tests/test_theme.py::test_layout_override
+tests/test_theme.py::test_charts_follow_theme
+tests/test_theme.py::test_dark_and_phone_pages_render
 tests/test_uploads.py::test_sample_xlsx_upload_reproduces_sample
 tests/test_uploads.py::test_sample_csv_upload
 tests/test_uploads.py::test_messy_csv_negative_expenses_and_aliases

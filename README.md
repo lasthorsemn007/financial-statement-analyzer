@@ -1,8 +1,30 @@
-# Financial Statement Analyzer
+# Financial Diligence Tool
 
-A Streamlit application for analysing a company's income statement, balance sheet and cash flow statement the way an analyst at a private equity firm or search fund would during an early review: upload statements, check what was extracted, look at historical performance, normalise EBITDA, flag risks, compare companies, and export a report.
+**Upload a company's annual report, Excel file or CSV, and get a checked, analyst-style review of its financials in minutes.** The tool reads the income statement, balance sheet and cash flow statement (including scanned PDFs, via OCR), validates the numbers, calculates the key metrics, normalizes EBITDA, flags risks, compares companies and produces a downloadable report: the early review a private equity or search fund analyst does before looking at an acquisition.
 
-> The two built-in companies, **Meridian Ridge Components** and **Alder Point Logistics**, are **fictional**. All of their figures are made up for illustration.
+![Home screen](docs/screenshots/home.png)
+
+## Highlights
+
+- **Simple upload.** One box takes a PDF annual report or 10-K, an Excel workbook or a CSV. The app shows "here's what we found" before anything is imported.
+- **PDF extraction with traceability.** Finds the three statements in long filings, reads units ("in thousands"), handles parentheses and multi-page tables, and records the page and printed value behind every number.
+- **Accuracy first.** Missing data is never treated as zero; statements are checked to balance and tie out; uncertain matches are left out, not guessed.
+- **Analysis.** 40+ metrics (growth, margins, EBITDA, leverage, liquidity, free cash flow), plain-English trend observations, an EBITDA adjustment bridge with a verification workflow, a red-flag screen, and side-by-side company comparison.
+- **Reports.** An 11-section PDF, a multi-sheet Excel workbook and CSV exports.
+- **Polished interface.** Light and dark mode, a dedicated phone layout, and subtle animations.
+- **Tested.** 129 automated tests covering calculations, extraction, OCR, exports, the database and every page.
+
+| Here's what we found | Options after upload |
+|---|---|
+| ![PDF import](docs/screenshots/pdf_import.png) | ![Options](docs/screenshots/options.png) |
+| **Overview (light)** | **Red flags (dark)** |
+| ![Overview](docs/screenshots/overview_light.png) | ![Red flags](docs/screenshots/red_flags_dark.png) |
+
+<p align="center"><img src="docs/screenshots/phone.png" width="260" alt="Phone layout"></p>
+
+**Built with:** Python · Streamlit · Pandas · NumPy · Plotly · Matplotlib · pdfplumber · Tesseract OCR · SQLAlchemy/SQLite · ReportLab · OpenPyXL · pytest
+
+> The two built-in companies (Meridian Ridge Components and Alder Point Logistics) and all screenshots use **fictional** data.
 
 ---
 
@@ -47,7 +69,7 @@ The SQLite database (`data/fsa.db`) is created automatically the first time the 
 python -m pytest -q
 ```
 
-This runs 118 tests covering calculations, data processing, Excel/CSV uploads, PDF extraction and OCR, merging, exports, the database and a headless render of every page. See `docs/TESTING.md` for what each test checks and the latest results.
+This runs 129 tests covering calculations, data processing, Excel/CSV uploads, PDF extraction and OCR, merging, exports, the database, themes and a headless render of every page in both desktop and phone layouts. See `docs/TESTING.md` for what each test checks and the latest results.
 
 To rebuild the sample upload files (including the fictional annual-report PDFs) and the example reports:
 
@@ -59,21 +81,34 @@ python scripts_make_examples.py
 
 ## 4. Navigation
 
-The sidebar is organised into three groups.
+The app opens on **Home**. The sidebar has icons and plain-English names, grouped by job:
 
 | Group | Page | What it does |
 |---|---|---|
-| **Data** | **01 Upload Company Data** | Every way to get data in: PDF annual reports and 10-Ks (with OCR), Excel/CSV, manual entry. Review and correct, validate, export, then approve into a new company, or add years to / replace data in an existing one. Also lists each company's uploaded documents. |
-| | **02 Company Database** | Saved companies (open, save, delete) and saved analysis snapshots. |
-| **Analysis** | **03 Company Overview** | KPI cards, growth and profitability charts, summary table, validation status. |
-| | **04 Financial Statements** | Income Statement, Balance Sheet and Cash Flow pages: values shaded by source, metrics, commentary, formulas, and a **source trace** linking each figure to its file, PDF page and printed value. |
-| | **05 Financial Performance** | Preset and custom trend charts plus **Key Financial Observations**. |
-| | **06 EBITDA Adjustments** | Normalisation calculator with verification workflow and bridge. |
-| | **07 Risk Assessment** | Warning signs vs. areas requiring investigation; no score. |
-| | **08 Company Comparison** | Side-by-side metrics on identical periods, with comparability notes. |
-| **Reporting** | **09 Generate Reports** | 11-section PDF, multi-sheet Excel workbook and CSV exports. |
+| **Start** | **Home** | Before any data: one simple upload box (company name, year-end month, one PDF / Excel / CSV file) → "Here's what we found" (years, statements, key numbers, anything left out) → **Looks right – show me the results**. After data is in: headline numbers and "What would you like to do?" option cards that open each analysis page. |
+| **Data** | **Upload & review** | The detailed importer: line-by-line review of PDF/Excel/CSV extraction, manual entry, adding years to a company or replacing data (with confirmation), exports, uploaded documents. Home's **Check line by line** sends your file here. |
+| | **Saved companies** | Companies saved in the database, plus saved analysis snapshots. |
+| **Analysis** | **Overview** | KPI cards with trend lines, growth and profitability charts, summary table, validation status. |
+| | **Financial statements** | Income statement, balance sheet and cash flow, with value sources, metrics, commentary, formulas and a source trace back to the file or PDF page. |
+| | **Trends** | Preset and custom trend charts plus **Key Financial Observations**. |
+| | **Adjust earnings (EBITDA)** | EBITDA normalisation with documented add-backs and a bridge chart. |
+| | **Red flags** | Warning signs vs. areas to investigate; no score. |
+| | **Compare companies** | Side-by-side metrics on identical periods with comparability notes. |
+| **Reporting** | **Download reports** | 11-section PDF, multi-sheet Excel workbook and CSV exports. |
 
-The sidebar also holds the company switcher and the reporting-period range, which applies to every analysis page. The dashboard contains no upload controls.
+The company picker and reporting-period range sit in a card at the top of the sidebar and apply to every analysis page.
+
+### Appearance: light/dark mode and phone layout
+
+- **Light / Dark / System theme.** Open **Appearance** at the bottom of the sidebar (or the ⚙ button on a phone). The whole app switches, including tables, inputs and charts, and your open companies are kept. Streamlit's own menu (⋮ → Settings) offers the same choice.
+- **Phone layout.** On iPhones and Android phones the app uses a phone layout automatically:
+  - a compact top bar with a page picker and settings button, with the sidebar hidden;
+  - KPI cards two per row;
+  - charts stacked one per row, shorter, with legends underneath;
+  - tables that scroll sideways with the line-item column pinned.
+
+  **Layout → Desktop / Phone** in Appearance overrides the automatic choice.
+- **Motion.** Cards and tables fade in; KPI cards lift on hover and show sparklines on desktop; the header gradient drifts slowly. All animation is switched off automatically for users who have "reduce motion" turned on.
 
 ## 5. Getting data in (01 Upload Company Data)
 
@@ -175,9 +210,11 @@ financial_statement_analyzer/
 │   ├── database.py            # SQLAlchemy models (SQLite)
 │   ├── visualizations.py      # Plotly (app) and Matplotlib (PDF) charts
 │   ├── sample_data.py         # fictional companies built from a driver model
-│   ├── formatting.py · ui.py
+│   ├── formatting.py · ui.py   # number formats; themed tables, KPI cards, charts, CSS
+│   ├── quick_import.py        # one-step import used by Home (same safeguards, plain-English summary)
+│   ├── theme.py               # light/dark palettes, phone/desktop layout, workspace kept across reloads
 ├── views/                     # one module per page
-├── tests/                     # pytest suite (118 tests)
+├── tests/                     # pytest suite (129 tests)
 ├── examples/                  # example PDF report, Excel workbook, metrics CSV
 └── docs/TESTING.md
 ```

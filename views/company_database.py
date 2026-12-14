@@ -8,8 +8,8 @@ from modules.financial_calculations import compute_metrics
 
 
 def render(db):
-    ui.page_header("Company Database", "Saved companies, their documents, and saved analysis snapshots")
-    st.caption("To import new statements, add reporting years or replace data, use 01 Upload Company Data.")
+    ui.page_header("Saved companies", "Companies you have saved, their documents, and saved analysis snapshots")
+    st.caption("To import new statements, add reporting years or replace data, use Home or Upload & review.")
     tabs = st.tabs(["Saved Companies", "Analysis History"])
     with tabs[0]:
         _saved_tab(db)

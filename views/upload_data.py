@@ -1,4 +1,4 @@
-"""01 Upload Company Data - every way of getting data in: PDF annual reports (with OCR),
+"""Upload & review - every way of getting data in: PDF annual reports (with OCR),
 Excel/CSV, manual entry; review, correction, validation, export, and approval into a new
 or existing company (adding years or, after confirmation, replacing values)."""
 from __future__ import annotations
@@ -28,8 +28,8 @@ MODE_REPLACE = "Replace existing values where the new data differs (asks for con
 
 
 def render(db):
-    ui.page_header("Upload Company Data", "Import, review and approve financial statements. Approved data feeds "
-                   "every analysis and reporting page.")
+    ui.page_header("Upload & review", "The detailed importer: check every line, fix numbers, add years to a "
+                   "company or replace data. For a quick upload, use Home.")
     target = _target_section(db)
     st.markdown("#### 2. Import data")
     tabs = st.tabs(["PDF Annual Report / 10-K", "Excel / CSV", "Manual Entry", "Uploaded Documents"])
@@ -86,8 +86,9 @@ def _target_section(db) -> dict:
     with c3:
         currency = st.text_input("Currency", value="USD", key="tgt_cur")
     with c4:
-        fye = st.selectbox("Fiscal year ends", list(range(1, 13)), index=11, key="tgt_fye",
-                           format_func=lambda m: calendar.month_name[m])
+        fye = st.selectbox("Fiscal year ends", list(range(1, 13)), key="tgt_fye",
+                           format_func=lambda m: calendar.month_name[m],
+                           **({} if "tgt_fye" in st.session_state else {"index": 11}))
     ptype = st.radio("Period type", ["annual", "quarterly"], horizontal=True, key="tgt_ptype",
                      help="Annual and quarterly figures are never mixed in one company.")
     name = name.strip()
@@ -117,11 +118,19 @@ def _pdf_tab(db, target):
     ss.setdefault("pdf_uploader_v", 0)
     files = st.file_uploader("Annual reports, 10-K filings or financial statement PDFs", type=["pdf"],
                              accept_multiple_files=True, key=f"pdf_up_{ss.pdf_uploader_v}")
-    if not files:
+    hand = ss.get("handoff") if ss.get("handoff", {}).get("kind") == "pdf" else None
+    if not files and hand:
+        st.info(f"Using the file you uploaded on Home: **{hand['name']}**")
+        if st.button("Use a different file", key="pdf_hand_clear"):
+            ss.pop("handoff", None)
+            st.rerun()
+        data = [(hand["name"], hand["bytes"])]
+    elif not files:
         ss.pop("pdf_ex", None)
         st.caption("Upload one or more PDFs. Statement pages are located automatically; scanned pages are read with OCR.")
         return
-    data = [(f.name, f.getvalue()) for f in files]
+    else:
+        data = [(f.name, f.getvalue()) for f in files]
     sig = hashlib.md5(b"".join(n.encode() + d[:2048] + str(len(d)).encode() for n, d in data)).hexdigest()
     ex_state = ss.get("pdf_ex") if ss.get("pdf_ex", {}).get("sig") == sig else None
 
@@ -271,19 +280,28 @@ def _excel_tab(db, target):
                           key=f"imp_file_{ss.get('xl_uploader_v', 0)}")
     st.caption("Sample files: data/sample_company/. Periods may run across columns or down rows; statements can be on "
                "separate sheets or one sheet with section headings.")
-    if up is None:
+    hand = ss.get("handoff") if ss.get("handoff", {}).get("kind") == "sheet" else None
+    if up is None and hand:
+        st.info(f"Using the file you uploaded on Home: **{hand['name']}**")
+        if st.button("Use a different file", key="xl_hand_clear"):
+            ss.pop("handoff", None)
+            st.rerun()
+        fname, fbytes = hand["name"], hand["bytes"]
+    elif up is None:
         ss.pop("imp", None)
         return
-    sig = (up.name, up.size, meta.get("fye_month", 12))
+    else:
+        fname, fbytes = up.name, up.getvalue()
+    sig = (fname, len(fbytes), meta.get("fye_month", 12))
     if ss.get("imp", {}).get("sig") != sig:
         try:
-            sheets = read_upload(up.name, up.getvalue())
+            sheets = read_upload(fname, fbytes)
             long_df, notes = extract_long(sheets, meta.get("fye_month", 12))
         except UploadError as e:
             st.error(str(e))
             return
         ss["imp"] = {"sig": sig, "sheets": sheets, "long": long_df, "notes": notes, "mapping": propose_mapping(long_df),
-                     "bytes": up.getvalue(), "name": up.name}
+                     "bytes": fbytes, "name": fname}
         ss.pop("cand_xl", None)
     imp = ss["imp"]
     with st.expander("Original uploaded data (kept unchanged for reference)"):
@@ -446,6 +464,7 @@ def _done(cand_key, msg):
     ss.pop(cand_key, None)
     ss.pop("pdf_ex", None)
     ss.pop("imp", None)
+    ss.pop("handoff", None)
     ss["pdf_uploader_v"] = ss.get("pdf_uploader_v", 0) + 1     # clear the uploaders
     ss["xl_uploader_v"] = ss.get("xl_uploader_v", 0) + 1
     ui.flash(msg)

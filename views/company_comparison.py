@@ -7,7 +7,12 @@ from modules.company_comparison import (COMPARE_METRICS, common_periods, compara
                                         comparison_table, labelled)
 from modules.financial_calculations import METRIC_LABELS, METRIC_UNITS
 
-SEV_COLORS = {"Error": "#FBE9E7", "Warning": "#FFF6E0", "Info": "#F0F2F5"}
+from modules import theme
+
+
+def _sev_colors():
+    p = theme.palette()
+    return {"Error": p["bad_bg"], "Warning": p["warn_bg"], "Info": p["info_bg"]}
 
 
 def render(db):
@@ -56,21 +61,21 @@ def render(db):
     ui.show_table(lt, units)
 
     chart_metric = st.selectbox("Chart metric", metrics, format_func=lambda m: METRIC_LABELS[m], key="cmp_chart")
-    a, b = st.columns(2)
+    a, b = ui.chart_columns(2)
     with a:
         long1 = comparison_long(dss, [period], chart_metric)
-        st.plotly_chart(viz.comparison_bars(long1, chart_metric, 360), width="stretch", key="cmp1")
+        ui.chart(viz.comparison_bars(long1, chart_metric, 360), key="cmp1")
     with b:
         longn = comparison_long(dss, periods, chart_metric)
         fig = viz.comparison_bars(longn, chart_metric, 360)
         fig.update_layout(title_text=f"{METRIC_LABELS[chart_metric]} across common periods")
-        st.plotly_chart(fig, width="stretch", key="cmpn")
+        ui.chart(fig, key="cmpn")
 
     st.markdown("### Comparability notes")
     notes = comparability_notes(dss, periods) + missing
     if notes:
         nd = pd.DataFrame(notes)[["Severity", "Type", "Detail"]]
-        st.dataframe(nd.style.apply(lambda r: [f"background-color: {SEV_COLORS[r['Severity']]}"] * len(r), axis=1),
+        st.dataframe(nd.style.apply(lambda r: [f"background-color: {_sev_colors()[r['Severity']]}"] * len(r), axis=1),
                      width="stretch", hide_index=True)
     else:
         st.success("Same period type, fiscal year end and currency; no missing metrics for the selected period.")

@@ -40,13 +40,13 @@ def render_income(ds, periods, mr):
     _statement_block("Reported income statement", stmt, src, ratios, units, ds, "Income Statement", periods)
     st.markdown("### Analysis")
     ui.bullet_list(income_statement.commentary(ds, mr, periods))
-    a, b = st.columns(2)
+    a, b = ui.chart_columns(2)
     with a:
-        st.plotly_chart(viz.bars(mr, ["revenue", "gross_profit", "ebitda", "net_income"], periods,
-                                 "Revenue to net income"), width="stretch")
+        ui.chart(viz.bars(mr, ["revenue", "gross_profit", "ebitda", "net_income"], periods,
+                                 "Revenue to net income"))
     with b:
-        st.plotly_chart(viz.lines(mr, ["gross_margin", "ebitda_margin", "operating_margin", "net_margin"], periods,
-                                  "Margins"), width="stretch")
+        ui.chart(viz.lines(mr, ["gross_margin", "ebitda_margin", "operating_margin", "net_margin"], periods,
+                                  "Margins"))
     with st.expander("Formulas used"):
         st.markdown("""
 - **Revenue growth** = (Current revenue − Prior revenue) / Prior revenue × 100 (comparable prior period only)
@@ -67,13 +67,13 @@ def render_balance(ds, periods, mr):
     st.dataframe(balance_sheet.balance_check(ds, periods), width="stretch", hide_index=True)
     st.markdown("### Liquidity and leverage")
     ui.bullet_list(balance_sheet.commentary(ds, mr, periods))
-    a, b = st.columns(2)
+    a, b = ui.chart_columns(2)
     with a:
-        st.plotly_chart(viz.bars(mr, ["cash", "working_capital", "total_debt"], periods,
-                                 "Cash, working capital and total debt"), width="stretch")
+        ui.chart(viz.bars(mr, ["cash", "working_capital", "total_debt"], periods,
+                                 "Cash, working capital and total debt"))
     with b:
-        st.plotly_chart(viz.lines(mr, ["current_ratio", "quick_ratio", "debt_to_equity"], periods,
-                                  "Liquidity and leverage ratios"), width="stretch")
+        ui.chart(viz.lines(mr, ["current_ratio", "quick_ratio", "debt_to_equity"], periods,
+                                  "Liquidity and leverage ratios"))
     with st.expander("Formulas used"):
         st.markdown("""
 - **Working capital** = Current assets − Current liabilities · **Current ratio** = Current assets / Current liabilities
@@ -89,13 +89,13 @@ def render_cash_flow(ds, periods, mr):
     _statement_block("Reported cash flow statement", stmt, src, ratios, units, ds, "Cash Flow Statement", periods)
     st.markdown("### Does the business generate cash?")
     ui.bullet_list(cash_flow.commentary(ds, mr, periods))
-    a, b = st.columns(2)
+    a, b = ui.chart_columns(2)
     with a:
-        st.plotly_chart(viz.cash_flow_bars(mr, periods), width="stretch")
+        ui.chart(viz.cash_flow_bars(mr, periods))
     with b:
-        st.plotly_chart(viz.bars(mr, ["operating_cash_flow", "net_income"], periods,
-                                 "Operating cash flow vs net income"), width="stretch")
-    st.plotly_chart(viz.bars(mr, ["free_cash_flow"], periods, "Free cash flow"), width="stretch")
+        ui.chart(viz.bars(mr, ["operating_cash_flow", "net_income"], periods,
+                                 "Operating cash flow vs net income"))
+    ui.chart(viz.bars(mr, ["free_cash_flow"], periods, "Free cash flow"))
     with st.expander("Formulas used"):
         st.markdown("""
 - **Free cash flow** = Operating cash flow − Capital expenditures (capex stored as a positive amount spent)

@@ -31,7 +31,7 @@ def render(ds, periods, mr):
                 fig = viz.lines(mr, m, periods, name, height=320)
             else:
                 fig = viz.bars(mr, m, periods, name, height=320)
-            st.plotly_chart(fig, width="stretch", key=f"perf_{name}")
+            ui.chart(fig, key=f"perf_{name}")
 
     st.markdown("### Custom chart")
     c1, c2 = st.columns([3, 1])
@@ -48,7 +48,7 @@ def render(ds, periods, mr):
                        "share one axis, or chart them separately.")
         else:
             f = viz.bars if style == "Bars" else viz.lines
-            st.plotly_chart(f(mr, chosen, periods, ", ".join(METRIC_LABELS[m] for m in chosen)), width="stretch")
+            ui.chart(f(mr, chosen, periods, ", ".join(METRIC_LABELS[m] for m in chosen)))
             ui.show_table(mr.table(chosen, periods), [METRIC_UNITS[m] for m in chosen])
 
     st.markdown("### Key Financial Observations")

@@ -1,12 +1,38 @@
 [browser]
 gatherUsageStats = false
 
+[server]
+maxUploadSize = 50
+
+# Shared theme settings
 [theme]
+font = "sans serif"
+baseRadius = "0.55rem"
+buttonRadius = "0.55rem"
+showSidebarBorder = true
+
+# Light and dark themes: users switch with the Appearance control in the sidebar
+# (or Streamlit's own menu -> Settings).
+[theme.light]
 primaryColor = "#1F3A5F"
 backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#F4F6F9"
 textColor = "#1E2A38"
-font = "sans serif"
+borderColor = "#E1E6EE"
+dataframeHeaderBackgroundColor = "#F4F6F9"
 
-[server]
-maxUploadSize = 50
+[theme.light.sidebar]
+backgroundColor = "#F4F6F9"
+secondaryBackgroundColor = "#FFFFFF"
+
+[theme.dark]
+primaryColor = "#7FB2F0"
+backgroundColor = "#0F1621"
+secondaryBackgroundColor = "#1B2636"
+textColor = "#E6EAF0"
+borderColor = "#2A3747"
+dataframeHeaderBackgroundColor = "#1B2636"
+
+[theme.dark.sidebar]
+backgroundColor = "#121B27"
+secondaryBackgroundColor = "#1B2636"
